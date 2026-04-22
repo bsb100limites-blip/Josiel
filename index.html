@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mesa de Som Profissional Live</title>
+    <style>
+        :root {
+            --bg-mesa: #1a1c20;
+            --canal-bg: #2a2d33;
+            --knob-blue: #2196F3;
+            --knob-red: #f44336;
+            --knob-green: #4CAF50;
+            --knob-yellow: #ffeb3b;
+            --fader-track: #111;
+            --text-gold: #d4af37;
+        }
+
+        body {
+            background: #111;
+            color: #ccc;
+            font-family: 'Arial Narrow', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* TELA INICIAL */
+        #splash {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-mesa);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .btn-power {
+            background: var(--knob-red);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(244, 67, 54, 0.4);
+        }
+
+        /* ESTRUTURA DA MESA */
+        .mixing-console {
+            display: none;
+            background: var(--bg-mesa);
+            padding: 10px;
+            border: 4px solid #333;
+            border-radius: 10px;
+            flex-direction: row;
+            overflow-x: auto;
+            gap: 2px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+
+        /* CANAL (STRIP) */
+        .channel-strip {
+            background: var(--canal-bg);
+            width: 85px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            border: 1px solid #111;
+            position: relative;
+        }
+
+        .channel-name {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-gold);
+            margin-bottom: 10px;
+            background: #000;
+            width: 90%;
+            text-align: center;
+        }
+
+        /* KNOBS (Botões Giratórios) */
+        .knob-wrap {
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .knob-wrap label {
+            display: block;
+            font-size: 8px;
+            margin-bottom: 2px;
+            font-weight: bold;
+        }
+
+        input[type="range"].knob {
+            width: 45px;
+            height: 45px;
+            appearance: none;
+            background: transparent;
+        }
+
+        /* Estilização básica para parecer um botão giratório no mobile */
+        input[type="range"].knob::-webkit-slider-runnable-track {
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 50%;
+            height: 40px;
+        }
+
+        input[type="range"].knob::-webkit-slider-thumb {
+            appearance: none;
+            width: 5px;
+            height: 20px;
+            background: white;
+            margin-top: 8px;
+            border-radius: 2px;
+        }
+
+        /* FADER (Deslizante de Volume) */
+        .fader-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+            background: rgba(0,0,0,0.2);
+            width: 100%;
+            padding: 10px 0;
+        }
+
+        input[type="range"].fader {
+            appearance: slider-vertical;
+            width: 30px;
+            height: 180px;
+            background: var(--fader-track);
+        }
+
+        .vu-meter {
+            width: 6px;
+            height: 180px;
+            background: #000;
+            margin-right: 5px;
+            position: relative;
+        }
+
+        .vu-leds {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: linear-gradient(to top, #0f0 60%, #ff0 85%, #f00 100%);
+            height: 0%;
+        }
+
+        /* MASTER SECTION */
+        .master-strip {
+            background: #111;
+            border-left: 4px solid #000;
+            width: 100px;
+        }
+
+        .btn-action {
+            width: 40px;
+            height: 25px;
+            font-size: 9px;
+            margin: 2px;
+            border: none;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        .mute { background: #550000; color: #f00; }
+        .mute.active { background: #f00; color: #fff; }
+
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <h1 style="color:var(--text-gold)">VIRTUAL MIXER PRO</h1>
+        <p>Interface Analógica de 4 Canais</p>
+        <button class="btn-power" onclick="ligarMesa()">LIGAR MESA (ON)</button>
+        <p style="font-size: 10px; margin-top: 20px;">Permita o acesso ao microfone no próximo passo</p>
+    </div>
+
+    <div class="mixing-console" id="console">
+        <div class="channel-strip">
+            <div class="channel-name">MIC 1</div>
+            
+            <div class="knob-wrap">
+                <label>GAIN</label>
+                <input type="range" class="knob" id="gain-1" min="0" max="2" step="0.1" value="1">
+            </div>
+
+            <div class="knob-wrap">
+                <label style="color:var(--knob-red)">COMP</label>
+                <input type="range" class="knob" id="comp-1" min="-60" max="0" value="-24">
+            </div>
+
+            <div class="knob-wrap">
+                <label style="color:var(--knob-blue)">HIGH</label>
+                <input type="range" class="knob" id="eq-high-1" min="-15" max="15" value="0">
+            </div>
+
+            <div class="knob-wrap">
+                <label style="color:var(--knob-green)">MID</label>
+                <input type="range" class="knob" id="eq-mid-1" min="-15" max="15" value="0">
+            </div>
+
+            <div class="knob-wrap">
+                <label style="color:var(--knob-yellow)">LOW</label>
+                <input type="range" class="knob" id="eq-low-1" min="-15" max="15" value="0">
+            </div>
+
+            <div class="fader-section">
+                <div style="display:flex; height:180px;">
+                    <div class="vu-meter"><div class="vu-leds" id="vu-1"></div></div>
+                    <input type="range" class="fader" id="vol-1" min="0" max="1.5" step="0.01" value="0.8">
+                </div>
+                <button class="btn-action mute" onclick="this.classList.toggle('active')">MUTE</button>
+                <button class="btn-action" style="background:var(--knob-yellow)">SOLO</button>
+            </div>
+        </div>
+
+        <div class="channel-strip">
+            <div class="channel-name">TRACK 2</div>
+            <div class="knob-wrap"><label>GAIN</label><input type="range" class="knob" value="1"></div>
+            <div class="knob-wrap"><label>EQ HIGH</label><input type="range" class="knob" value="0"></div>
+            <div class="knob-wrap"><label>EQ LOW</label><input type="range" class="knob" value="0"></div>
+            <div class="fader-section">
+                <div style="display:flex; height:180px;">
+                    <div class="vu-meter"><div class="vu-leds"></div></div>
+                    <input type="range" class="fader" value="0.5">
+                </div>
+                <button class="btn-action mute">MUTE</button>
+            </div>
+        </div>
+
+        <div class="channel-strip master-strip">
+            <div class="channel-name" style="background:var(--knob-red); color:#fff">MASTER</div>
+            <div class="knob-wrap" style="margin-top:20px;">
+                <label>LIMITER</label>
+                <input type="range" class="knob" value="0">
+            </div>
+            <div class="fader-section">
+                <div style="display:flex; height:180px;">
+                    <div class="vu-meter" style="width:12px;"><div class="vu-leds" id="vu-master"></div></div>
+                    <input type="range" class="fader" id="master-vol" min="0" max="1.5" step="0.01" value="1">
+                </div>
+                <p style="font-size:9px; font-weight:bold;">LR MIX</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx, micSource, compressor, eqHigh, eqMid, eqLow, gainNode, masterGain, analyser;
+
+        async function ligarMesa() {
+            document.getElementById('splash').style.display = 'none';
+            document.getElementById('console').style.display = 'flex';
+
+            // Inicializa Audio Engine
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                micSource = audioCtx.createMediaStreamSource(stream);
+
+                // Criar Módulos (Nós)
+                compressor = audioCtx.createDynamicsCompressor();
+                
+                eqHigh = audioCtx.createBiquadFilter();
+                eqHigh.type = "highshelf";
+                eqHigh.frequency.value = 8000;
+
+                eqMid = audioCtx.createBiquadFilter();
+                eqMid.type = "peaking";
+                eqMid.frequency.value = 1000;
+
+                eqLow = audioCtx.createBiquadFilter();
+                eqLow.type = "lowshelf";
+                eqLow.frequency.value = 200;
+
+                gainNode = audioCtx.createGain(); // Canal Gain
+                masterGain = audioCtx.createGain(); // Fader de Volume do Canal
+                
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+
+                // Conexão da Cadeia Analógica
+                // Mic -> Gain -> Compressor -> EQ Low -> EQ Mid -> EQ High -> Master Fader -> Saída
+                micSource.connect(gainNode);
+                gainNode.connect(compressor);
+                compressor.connect(eqLow);
+                eqLow.connect(eqMid);
+                eqMid.connect(eqHigh);
+                eqHigh.connect(masterGain);
+                masterGain.connect(analyser);
+                masterGain.connect(audioCtx.destination);
+
+                vincularControles();
+                animarVU();
+
+            } catch (err) {
+                alert("Erro ao acessar microfone. Use HTTPS ou localhost.");
+            }
+        }
+
+        function vincularControles() {
+            // Gain
+            document.getElementById('gain-1').oninput = (e) => gainNode.gain.value = e.target.value;
+            // Compressor
+            document.getElementById('comp-1').oninput = (e) => compressor.threshold.value = e.target.value;
+            // EQs
+            document.getElementById('eq-high-1').oninput = (e) => eqHigh.gain.value = e.target.value;
+            document.getElementById('eq-mid-1').oninput = (e) => eqMid.gain.value = e.target.value;
+            document.getElementById('eq-low-1').oninput = (e) => eqLow.gain.value = e.target.value;
+            // Volume Fader
+            document.getElementById('vol-1').oninput = (e) => masterGain.gain.value = e.target.value;
+        }
+
+        function animarVU() {
+            const data = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(data);
+            
+            // Pega o volume médio
+            const sum = data.reduce((a, b) => a + b, 0);
+            const avg = sum / data.length;
+            const level = Math.min(avg * 1.8, 100);
+
+            document.getElementById('vu-1').style.height = level + '%';
+            document.getElementById('vu-master').style.height = (level * 0.9) + '%';
+
+            requestAnimationFrame(animarVU);
+        }
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Studio Pro Mixer & Recorder</title>
+    <style>
+        :root {
+            --metal: #2c3e50;
+            --carbon: #121212;
+            --gold: #f1c40f;
+            --led-on: #00ff00;
+            --led-off: #004400;
+        }
+
+        body {
+            background: #050505;
+            color: #bdc3c7;
+            font-family: 'Consolas', monospace;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* --- HEADER & TRANSPORT --- */
+        .transport-bar {
+            background: #1a1a1a;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #333;
+        }
+
+        .rec-btn {
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* --- MIXER SURFACE --- */
+        .mixer-surface {
+            display: flex;
+            flex: 1;
+            padding: 15px;
+            gap: 5px;
+            overflow-x: auto;
+            background: linear-gradient(90deg, #111 0%, #222 50%, #111 100%);
+        }
+
+        .channel-strip {
+            background: var(--metal);
+            width: 95px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+            border-right: 1px solid #111;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+        }
+
+        .label-display {
+            background: #000;
+            color: var(--led-on);
+            font-size: 10px;
+            padding: 2px 5px;
+            width: 80%;
+            text-align: center;
+            margin-bottom: 10px;
+            border: 1px solid #444;
+        }
+
+        /* --- KNOBS & CONTROLS --- */
+        .control-group { margin-bottom: 5px; text-align: center; }
+        .control-group label { display: block; font-size: 9px; margin-bottom: 2px; color: #eee; }
+
+        input[type="range"].small-knob {
+            width: 50px;
+            height: 20px;
+            appearance: none;
+            background: #111;
+            border-radius: 10px;
+        }
+
+        /* --- FADERS --- */
+        .fader-slot {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            align-items: flex-end;
+            gap: 5px;
+            padding: 20px 0;
+        }
+
+        input[type="range"].pro-fader {
+            appearance: slider-vertical;
+            width: 35px;
+            height: 220px;
+            background: #000;
+            border-radius: 5px;
+        }
+
+        .vu-meter-v {
+            width: 10px;
+            height: 220px;
+            background: #000;
+            border: 1px solid #444;
+            position: relative;
+        }
+
+        .vu-active {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: linear-gradient(to top, #2ecc71, #f1c40f, #e74c3c);
+            height: 0%;
+        }
+
+        /* --- PATCH BAY (ENTRADAS/SAÍDAS) --- */
+        .patch-bay {
+            background: #111;
+            padding: 10px;
+            display: flex;
+            gap: 20px;
+            font-size: 11px;
+            border-top: 2px solid #444;
+        }
+
+        .io-card { background: #222; padding: 10px; border-radius: 5px; border: 1px solid #333; }
+
+        .btn-io { font-size: 9px; padding: 5px; cursor: pointer; }
+
+    </style>
+</head>
+<body>
+
+    <div class="transport-bar">
+        <div>
+            <span style="color:var(--gold)">● STUDIO ENGINE ACTIVE</span>
+            <span id="timer" style="margin-left:20px; font-family: monospace;">00:00:00</span>
+        </div>
+        <div>
+            <button class="rec-btn" id="btn-rec" onclick="toggleRecording()">● REC TO DISK</button>
+            <button class="btn-io" onclick="location.reload()">RESET MESA</button>
+        </div>
+    </div>
+
+    <div class="mixer-surface">
+        <div class="channel-strip">
+            <div class="label-display">INPUT 01</div>
+            
+            <div class="control-group">
+                <label>GAIN</label>
+                <input type="range" class="small-knob" id="gain1" min="0" max="2" step="0.1" value="1">
+            </div>
+
+            <div class="control-group">
+                <label>COMP</label>
+                <input type="range" class="small-knob" id="comp1" min="-60" max="0" value="-24">
+            </div>
+
+            <div class="control-group">
+                <label>LOW EQ</label>
+                <input type="range" class="small-knob" id="eqLow1" min="-15" max="15" value="0">
+            </div>
+
+            <div class="control-group">
+                <label>HIGH EQ</label>
+                <input type="range" class="small-knob" id="eqHigh1" min="-15" max="15" value="0">
+            </div>
+
+            <div class="control-group">
+                <label>PAN (L/R)</label>
+                <input type="range" class="small-knob" id="pan1" min="-1" max="1" step="0.1" value="0">
+            </div>
+
+            <div class="fader-slot">
+                <div class="vu-meter-v"><div class="vu-active" id="vu-mic1"></div></div>
+                <input type="range" class="pro-fader" id="fader1" min="0" max="1.5" step="0.01" value="0.8">
+            </div>
+            
+            <button class="btn-io" id="mute1" onclick="toggleMute(1)" style="background:red; color:white;">MUTE</button>
+        </div>
+
+        <div class="channel-strip" style="opacity: 0.6;">
+            <div class="label-display">INPUT 02</div>
+            <div class="control-group"><label>GAIN</label><input type="range" class="small-knob"></div>
+            <div class="fader-slot">
+                <div class="vu-meter-v"></div>
+                <input type="range" class="pro-fader" value="0">
+            </div>
+        </div>
+
+        <div class="channel-strip" style="background:#1a1a1a; width:120px; border-left:5px solid #000;">
+            <div class="label-display" style="color:red">MASTER BUS</div>
+            <div class="control-group">
+                <label>LIMITER</label>
+                <input type="range" class="small-knob" id="master-limit" min="-20" max="0" value="-1">
+            </div>
+            <div class="control-group">
+                <label>REVERB SEND</label>
+                <input type="range" class="small-knob" id="reverb-send" min="0" max="1" step="0.1" value="0">
+            </div>
+            <div class="fader-slot">
+                <div class="vu-meter-v" style="width:15px;"><div class="vu-active" id="vu-master"></div></div>
+                <input type="range" class="pro-fader" id="master-fader" min="0" max="1.5" step="0.01" value="1">
+            </div>
+        </div>
+    </div>
+
+    <div class="patch-bay">
+        <div class="io-card">
+            <strong>ADAPTADORES DE ENTRADA</strong><br>
+            Entrada 01: <select id="mic-in"><option>Buscando Microfones...</option></select><br>
+            Frequência: 48.000 Hz (Pro)
+        </div>
+        <div class="io-card">
+            <strong>SAÍDAS (MONITOR)</strong><br>
+            Dispositivo: <select id="audio-out"><option>Saída Padrão</option></select><br>
+            Latência: <span id="latency">--</span>ms
+        </div>
+        <div class="io-card">
+            <strong>STATUS DE GRAVAÇÃO</strong><br>
+            Arquivo: <span id="rec-status">Inativo</span><br>
+            Formato: .WAV (Sem Perdas)
+        </div>
+    </div>
+
+<script>
+    let audioCtx, micSource, gainNode, compNode, eqLow, eqHigh, panner, masterGain, analyser;
+    let mediaRecorder, chunks = [];
+    let isRecording = false;
+
+    // Inicialização da Mesa
+    async function initStudio() {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Listar Microfones
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const micSelect = document.getElementById('mic-in');
+        micSelect.innerHTML = '';
+        devices.filter(d => d.kind === 'audioinput').forEach(d => {
+            micSelect.innerHTML += `<option value="${d.deviceId}">${d.label || 'Entrada Aux'}</option>`;
+        });
+
+        // Captura de Áudio
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: micSelect.value } });
+        micSource
